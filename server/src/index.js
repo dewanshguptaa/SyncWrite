@@ -8,6 +8,9 @@ import jwt from "jsonwebtoken";
 import { Server } from "socket.io";
 import { User, Document } from "./models.js";
 
+if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is required. Add it to the root .env file.");
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) throw new Error("JWT_SECRET must be set to a random value of at least 32 characters.");
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: process.env.CLIENT_URL || "http://localhost:5173", methods: ["GET", "POST", "PUT", "DELETE"] } });
@@ -17,7 +20,7 @@ app.use(express.json({ limit: "1mb" }));
 const auth = async (req, res, next) => {
   try {
     const token = (req.headers.authorization || "").replace("Bearer ", "");
-    const data = jwt.verify(token, process.env.JWT_SECRET || "development-secret-change-me");
+    const data = jwt.verify(token, process.env.JWT_SECRET);
     req.user = await User.findById(data.id).select("-password");
     if (!req.user) return res.status(401).json({ message: "Account not found" });
     next();
@@ -74,7 +77,7 @@ app.get("/api/documents/:id", auth, async (req, res) => {
 app.put("/api/documents/:id", auth, async (req, res) => {
   const doc = await Document.findOne({ _id: req.params.id, $or: [{ owner: req.user._id }, { collaborators: req.user._id }] });
   if (!doc) return res.status(404).json({ message: "Document not found" });
-  if (typeof req.body.title === "string") doc.title = req.body.title.slice(0, 120);
+  if (typeof req.body.title === "string") doc.title = req.body.title.trim().slice(0, 120) || "Untitled document";
   if (typeof req.body.content === "string") {
     if (doc.content !== req.body.content) doc.versions.push({ content: doc.content, savedBy: req.user.name });
     doc.content = req.body.content;
@@ -95,6 +98,7 @@ app.post("/api/documents/:id/restore/:versionId", auth, async (req, res) => {
   const version = doc.versions.id(req.params.versionId);
   if (!version) return res.status(404).json({ message: "Version not found" });
   doc.versions.push({ content: doc.content, savedBy: req.user.name });
+  if (doc.versions.length > 50) doc.versions.splice(0, doc.versions.length - 50);
   doc.content = version.content;
   await doc.save();
   io.to(String(doc._id)).emit("document:updated", { content: doc.content, by: "A collaborator" });
@@ -129,13 +133,11 @@ io.on("connection", socket => {
     if (typeof content !== "string" || content.length > 500000) return;
     const doc = await Document.findOne({ _id: id, $or: [{ owner: socket.user._id }, { collaborators: socket.user._id }] });
     if (!doc) return;
-    doc.content = content;
-    await doc.save();
     socket.to(String(id)).emit("document:updated", { content, by: socket.user.name });
   });
 });
 
 const port = process.env.PORT || 5000;
-mongoose.connect(process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/syncwrite")
+mongoose.connect(process.env.MONGODB_URI)
   .then(() => server.listen(port, () => console.log("SyncWrite API running on " + port)))
   .catch(err => { console.error("MongoDB connection failed:", err.message); process.exit(1); });

@@ -28,8 +28,12 @@ app.get("/api/health", (_, res) => res.json({ status: "ok", app: "SyncWrite" }))
 
 app.post("/api/auth/register", async (req, res) => {
   try {
-    const { name, email, password } = req.body;
-    if (!name || !email || !password || password.length < 8) return res.status(400).json({ message: "Name, email and a password of at least 8 characters are required" });
+    const name = String(req.body.name || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
+    if (!name || name.length > 80 || !/^\S+@\S+\.\S+$/.test(email) || password.length < 8) {
+      return res.status(400).json({ message: "Enter a valid name and email, and a password of at least 8 characters" });
+    }
     if (await User.findOne({ email })) return res.status(409).json({ message: "Email is already registered" });
     const user = await User.create({ name, email, password: await bcrypt.hash(password, 12) });
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || "development-secret-change-me", { expiresIn: "7d" });
@@ -38,10 +42,17 @@ app.post("/api/auth/register", async (req, res) => {
 });
 
 app.post("/api/auth/login", async (req, res) => {
-  const user = await User.findOne({ email: (req.body.email || "").toLowerCase() });
-  if (!user || !(await bcrypt.compare(req.body.password || "", user.password))) return res.status(401).json({ message: "Invalid email or password" });
-  const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || "development-secret-change-me", { expiresIn: "7d" });
-  res.json({ token, user: { id: user._id, name: user.name, email: user.email } });
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const user = await User.findOne({ email });
+    if (!user || !(await bcrypt.compare(String(req.body.password || ""), user.password))) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || "development-secret-change-me", { expiresIn: "7d" });
+    res.json({ token, user: { id: user._id, name: user.name, email: user.email } });
+  } catch {
+    res.status(500).json({ message: "Could not sign in right now" });
+  }
 });
 
 app.get("/api/documents", auth, async (req, res) => {

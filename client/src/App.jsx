@@ -5,7 +5,7 @@ import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { Plus, FileText, LogOut, Users, History, Eye, Code2, Save, Share2, ChevronLeft, Loader2 } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:5000" : window.location.origin);
 const client = axios.create({ baseURL: API });
 const token = () => localStorage.getItem("syncwrite-token");
 client.interceptors.request.use(config => { if (token()) config.headers.Authorization = "Bearer " + token(); return config; });

@@ -115,11 +115,6 @@ app.post("/api/documents/:id/restore/:versionId", auth, async (req, res) => {
 // Serve the built React app from the same service in production.
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../client/dist");
 app.use(express.static(clientDist));
-app.get("*", (req, res, next) => {
-  if (req.path.startsWith("/api/")) return res.status(404).json({ message: "API route not found" });
-  res.sendFile(path.join(clientDist, "index.html"), err => { if (err) next(); });
-});
-
 app.post("/api/documents/:id/invite", auth, async (req, res) => {
   const doc = await Document.findOne({ _id: req.params.id, owner: req.user._id });
   const invited = await User.findOne({ email: (req.body.email || "").toLowerCase() });
@@ -128,6 +123,11 @@ app.post("/api/documents/:id/invite", auth, async (req, res) => {
   if (String(invited._id) !== String(req.user._id) && !doc.collaborators.includes(invited._id)) doc.collaborators.push(invited._id);
   await doc.save();
   res.json({ message: "Collaborator added" });
+});
+
+app.get("*", (req, res, next) => {
+  if (req.path.startsWith("/api/")) return res.status(404).json({ message: "API route not found" });
+  res.sendFile(path.join(clientDist, "index.html"), err => { if (err) next(); });
 });
 
 io.use(async (socket, next) => {

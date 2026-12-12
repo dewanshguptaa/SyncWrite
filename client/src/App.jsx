@@ -27,7 +27,6 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const socketRef = useRef(null);
   const timer = useRef(null);
-  const remoteUpdate = useRef(false);
   const preview = useMemo(() => DOMPurify.sanitize(marked.parse(content || "")), [content]);
 
   const message = text => { setNotice(text); setTimeout(() => setNotice(""), 2800); };
@@ -62,7 +61,7 @@ export default function App() {
       const socket = io(API, { auth: { token: token() } });
       socketRef.current = socket;
       socket.emit("document:join", data._id);
-      socket.on("document:updated", update => { remoteUpdate.current = true; setContent(update.content); message(update.by + " made an update"); });
+      socket.on("document:updated", update => { setContent(update.content); message(update.by + " made an update"); });
     } catch { message("Could not open document"); }
   }
   async function saveDoc() {
@@ -84,7 +83,6 @@ export default function App() {
 
   function changeContent(value) {
     setContent(value);
-    if (remoteUpdate.current) { remoteUpdate.current = false; return; }
     socketRef.current?.emit("document:change", { id: active, content: value });
   }
   async function getVersions() {

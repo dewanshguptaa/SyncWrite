@@ -52,3 +52,15 @@ The MVP broadcasts whole-document content updates. It demonstrates live collabor
 
 ## Environment variables
 See `.env.example`. Never commit real credentials or production secrets.
+
+
+## Deploy (Render)
+
+The repository includes a Render Blueprint in `render.yaml` for a single-service deployment. It builds the React client and serves it from the Express server, so the editor and Socket.IO use the same origin.
+
+1. In MongoDB Atlas, add a database user and allow network access from Render (for a quick hosted demo, Atlas may require allowing `0.0.0.0/0`; use strong credentials and never share the URI publicly).
+2. In Render, choose **New → Blueprint** and connect this GitHub repository.
+3. In the service environment settings, set `MONGODB_URI` to the Atlas connection string. Render generates `JWT_SECRET` from the blueprint.
+4. Deploy. Render will build the client and start the API; check `/api/health` when deployment finishes.
+
+For local development, continue using the steps above. Do not commit `.env` or share your database password.

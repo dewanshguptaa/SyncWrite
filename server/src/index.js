@@ -39,7 +39,7 @@ app.post("/api/auth/register", async (req, res) => {
     }
     if (await User.findOne({ email })) return res.status(409).json({ message: "Email is already registered" });
     const user = await User.create({ name, email, password: await bcrypt.hash(password, 12) });
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || "development-secret-change-me", { expiresIn: "7d" });
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
     res.status(201).json({ token, user: { id: user._id, name: user.name, email: user.email } });
   } catch (e) { res.status(500).json({ message: "Could not create account" }); }
 });
@@ -51,7 +51,7 @@ app.post("/api/auth/login", async (req, res) => {
     if (!user || !(await bcrypt.compare(String(req.body.password || ""), user.password))) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || "development-secret-change-me", { expiresIn: "7d" });
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
     res.json({ token, user: { id: user._id, name: user.name, email: user.email } });
   } catch {
     res.status(500).json({ message: "Could not sign in right now" });
@@ -79,7 +79,10 @@ app.put("/api/documents/:id", auth, async (req, res) => {
   if (!doc) return res.status(404).json({ message: "Document not found" });
   if (typeof req.body.title === "string") doc.title = req.body.title.trim().slice(0, 120) || "Untitled document";
   if (typeof req.body.content === "string") {
-    if (doc.content !== req.body.content) doc.versions.push({ content: doc.content, savedBy: req.user.name });
+    if (doc.content !== req.body.content) {
+      doc.versions.push({ content: doc.content, savedBy: req.user.name });
+      if (doc.versions.length > 50) doc.versions.splice(0, doc.versions.length - 50);
+    }
     doc.content = req.body.content;
   }
   await doc.save();
@@ -117,7 +120,7 @@ app.post("/api/documents/:id/invite", auth, async (req, res) => {
 
 io.use(async (socket, next) => {
   try {
-    const data = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET || "development-secret-change-me");
+    const data = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET);
     socket.user = await User.findById(data.id);
     if (!socket.user) return next(new Error("Unauthorized"));
     next();

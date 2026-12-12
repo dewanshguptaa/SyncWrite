@@ -2,6 +2,13 @@
 
 **A real-time collaborative Markdown editor.** Write, preview and collaborate in one focused workspace.
 
+
+## Live demo
+
+**[Open SyncWrite](https://syncwrite-tyjn.onrender.com/)**
+
+The deployed application is hosted on Render and uses MongoDB Atlas for persistent data storage.
+
 ## Features
 - Email/password registration and login (JWT + bcrypt).
 - Create and manage personal documents.

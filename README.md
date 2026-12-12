@@ -1,6 +1,54 @@
 # SyncWrite
 
-A real-time collaborative Markdown editor built with React, Express, Socket.IO and MongoDB.
+**A real-time collaborative Markdown editor.** Write, preview and collaborate in one focused workspace.
 
-## Status
-Project scaffold is being initialized.
+## Features
+- Email/password registration and login (JWT + bcrypt).
+- Create and manage personal documents.
+- Markdown editor with live rendered preview.
+- Socket.IO room-based live document updates.
+- MongoDB persistence.
+- Version snapshots and restore.
+- Invite existing registered users to collaborate by email.
+- Responsive dark interface.
+
+## Tech stack
+React + Vite · Node.js · Express · Socket.IO · MongoDB/Mongoose · Tailwind CSS · Marked
+
+## Requirements
+- Node.js 18+
+- MongoDB local instance or MongoDB Atlas database
+
+## Run locally
+1. Copy `.env.example` to `.env` in the project root.
+2. Set `MONGODB_URI` to your MongoDB connection string and replace `JWT_SECRET` with a long random value.
+3. Install dependencies:
+   ```bash
+   npm install
+   npm install --prefix server
+   npm install --prefix client
+   ```
+4. Start the API and frontend:
+   ```bash
+   npm run dev
+   ```
+5. Open http://localhost:5173.
+
+The API runs on http://localhost:5000. Set `CLIENT_URL` if the frontend uses a different origin. For a deployed frontend, set `VITE_API_URL` in the client build environment.
+
+## API overview
+- `POST /api/auth/register`, `POST /api/auth/login`
+- `GET /api/documents`, `POST /api/documents`
+- `GET /api/documents/:id`, `PUT /api/documents/:id`
+- `GET /api/documents/:id/versions`
+- `POST /api/documents/:id/restore/:versionId`
+- `POST /api/documents/:id/invite`
+- `GET /api/health`
+
+Socket.IO events: `document:join`, `document:change`, `document:updated`.
+
+## Collaboration note
+The MVP broadcasts whole-document content updates. It demonstrates live collaboration, but it is not a conflict-free CRDT; simultaneous edits to the same passage may overwrite one another. Production hardening should replace this transport with Yjs, add rate limiting, and expand authorization and concurrency tests.
+
+## Environment variables
+See `.env.example`. Never commit real credentials or production secrets.

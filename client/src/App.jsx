@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { io } from "socket.io-client";
 import { marked } from "marked";
+import DOMPurify from "dompurify";
 import { Plus, FileText, LogOut, Users, History, Eye, Code2, Save, Share2, ChevronLeft, Loader2 } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -27,10 +28,10 @@ export default function App() {
   const socketRef = useRef(null);
   const timer = useRef(null);
   const remoteUpdate = useRef(false);
-  const preview = useMemo(() => marked.parse(content || ""), [content]);
+  const preview = useMemo(() => DOMPurify.sanitize(marked.parse(content || "")), [content]);
 
   const message = text => { setNotice(text); setTimeout(() => setNotice(""), 2800); };
-  const logout = () => { localStorage.clear(); setUser(null); setActive(null); setDocs([]); };
+  const logout = () => { localStorage.removeItem("syncwrite-token"); localStorage.removeItem("syncwrite-user"); socketRef.current?.disconnect(); setUser(null); setActive(null); setDocs([]); };
 
   async function authenticate(e) {
     e.preventDefault();
